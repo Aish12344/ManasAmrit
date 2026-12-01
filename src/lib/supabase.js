@@ -16,55 +16,87 @@ export const supabase = isSupabaseConfigured
 
 const memoryCache = new Map();
 const PAGE_SIZE = 1000;
+const STORAGE_PREFIX = 'manasamrit-offline-v1:';
+
+function readOfflineCache(slug) {
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + slug);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeOfflineCache(slug, data) {
+  try {
+    localStorage.setItem(STORAGE_PREFIX + slug, JSON.stringify(data));
+  } catch {}
+}
 
 export async function fetchScriptureBySlug(slug) {
   if (memoryCache.has(slug)) return memoryCache.get(slug);
-  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED');
 
-  const allRows = [];
-  let from = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from('verses')
-      .select('section_title, verse_order, label, text, meaning_hi, meaning_en')
-      .eq('scripture_slug', slug)
-      .order('verse_order', { ascending: true })
-      .range(from, from + PAGE_SIZE - 1);
-
-    if (error) throw error;
-    if (!data || data.length === 0) break;
-
-    allRows.push(...data);
-    if (data.length < PAGE_SIZE) break;
-    from += PAGE_SIZE;
+  const cached = readOfflineCache(slug);
+  if (!navigator.onLine && cached) {
+    memoryCache.set(slug, cached);
+    return cached;
   }
 
-  const sections = [];
-  const sectionMap = new Map();
+  if (!supabase) {
+    if (cached) return cached;
+    throw new Error('SUPABASE_NOT_CONFIGURED');
+  }
 
-  for (const row of allRows) {
-    const title = (row.section_title || '').trim();
-    if (!sectionMap.has(title)) {
-      const sec = { title, verses: [] };
-      sectionMap.set(title, sec);
-      sections.push(sec);
+  try {
+    const allRows = [];
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from('verses')
+        .select('section_title, verse_order, label, text, meaning_hi, meaning_en')
+        .eq('scripture_slug', slug)
+        .order('verse_order', { ascending: true })
+        .range(from, from + PAGE_SIZE - 1);
+
+      if (error) throw error;
+      if (!data || data.length === 0) break;
+
+      allRows.push(...data);
+      if (data.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
     }
-    sectionMap.get(title).verses.push({
-      label: row.label || '',
-      text: row.text || '',
-      meaningHi: row.meaning_hi || '',
-      meaningEn: row.meaning_en || ''
-    });
-  }
 
-  const result = { id: slug, totalVerses: allRows.length, sections };
-  memoryCache.set(slug, result);
-  return result;
+    const sections = [];
+    for (const row of allRows) {
+      const title = (row.section_title || '').trim();
+      const last = sections[sections.length - 1];
+      if (!last || last.title !== title) {
+        sections.push({ title, verses: [] });
+      }
+      sections[sections.length - 1].verses.push({
+        label: row.label || '',
+        text: row.text || '',
+        meaningHi: row.meaning_hi || '',
+        meaningEn: row.meaning_en || ''
+      });
+    }
+
+    const result = { id: slug, totalVerses: allRows.length, sections };
+    memoryCache.set(slug, result);
+    writeOfflineCache(slug, result);
+    return result;
+  } catch (err) {
+    if (cached) {
+      memoryCache.set(slug, cached);
+      return cached;
+    }
+    throw err;
+  }
 }
 
 export async function trackAppEvent(eventType) {
-  if (!supabase) return;
+  if (!supabase || !navigator.onLine) return;
   try {
     const platform = /android/i.test(navigator.userAgent)
       ? 'android'
@@ -73,4 +105,19 @@ export async function trackAppEvent(eventType) {
         : 'desktop';
     await supabase.from('app_events').insert({ event_type: eventType, platform });
   } catch {}
+}
+
+export async function submitSuggestion({ category, scripture, message, userContact }) {
+  if (!supabase || !navigator.onLine) return false;
+  try {
+    const { error } = await supabase.from('suggestions').insert({
+      category,
+      scripture: scripture || '',
+      message,
+      user_contact: userContact || ''
+    });
+    return !error;
+  } catch {
+    return false;
+  }
 }

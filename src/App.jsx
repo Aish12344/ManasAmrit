@@ -13,10 +13,15 @@ import {
   Languages,
   BookMarked,
   Loader2,
-  Download
+  Download,
+  MessageSquare,
+  Bell,
+  Mail
 } from 'lucide-react';
 import { library, kandMeta } from './data';
-import { fetchScriptureBySlug, isSupabaseConfigured, trackAppEvent } from './lib/supabase';
+import { fetchScriptureBySlug, isSupabaseConfigured, trackAppEvent, submitSuggestion } from './lib/supabase';
+
+const FEEDBACK_EMAIL = 'horizonedge09@gmail.com';
 
 const copy = {
   en: {
@@ -32,6 +37,7 @@ const copy = {
     savedEmpty: 'Your bookmarked texts will appear here.',
     home: 'Home',
     bookmarks: 'Saved',
+    feedback: 'Feedback',
     settings: 'Settings',
     back: 'Back',
     preferences: 'PREFERENCES',
@@ -46,6 +52,29 @@ const copy = {
     language: 'App language',
     history: 'Recently opened',
     noHistory: 'No reading history yet.',
+    reminderTitle: 'Daily reading reminder',
+    reminderDesc: 'Gentle daily notification at your chosen time.',
+    reminderOn: 'Enabled',
+    reminderOff: 'Off',
+    reminderTime: 'Reminder time',
+    reminderBanner: 'Time for your daily sacred reading.',
+    reminderUnsupported: 'Notifications are blocked or not supported in this browser.',
+    feedbackEyebrow: 'SUGGESTIONS & CONTACT',
+    feedbackTitle: 'Feedback & Contact',
+    feedbackDesc: 'Report a mistake in any verse or send an upgrade idea.',
+    categoryLabel: 'Category',
+    catMistake: 'Report Mistake',
+    catUpgrade: 'Upgrade Idea',
+    scriptureLabel: 'Select Scripture (optional)',
+    generalOption: 'General / App-wide',
+    messageLabel: 'Your message',
+    messagePlaceholder: 'Describe the mistake or suggestion...',
+    emailLabel: 'Your Email (optional)',
+    emailPlaceholder: 'you@example.com',
+    sendFeedback: 'Send Feedback',
+    sending: 'Sending…',
+    feedbackSent: 'Thank you! Your feedback has been saved and your email app opened.',
+    feedbackEmpty: 'Please write your message before sending.',
     bookmark: 'Bookmark',
     savedButton: 'Saved',
     share: 'Share',
@@ -81,6 +110,7 @@ const copy = {
     savedEmpty: 'आपके बुकमार्क किए गए पाठ यहाँ दिखाई देंगे।',
     home: 'होम',
     bookmarks: 'सहेजे गए',
+    feedback: 'सुझाव',
     settings: 'सेटिंग्स',
     back: 'वापस',
     preferences: 'प्राथमिकताएँ',
@@ -95,6 +125,29 @@ const copy = {
     language: 'ऐप की भाषा',
     history: 'हाल ही में पढ़े',
     noHistory: 'अभी तक कोई पाठ इतिहास नहीं।',
+    reminderTitle: 'दैनिक पाठ अनुस्मारक',
+    reminderDesc: 'आपके चुने हुए समय पर दैनिक पाठ की याद दिलाता है।',
+    reminderOn: 'चालू',
+    reminderOff: 'बंद',
+    reminderTime: 'समय चुनें',
+    reminderBanner: 'आज के पवित्र पाठ का समय हो गया है।',
+    reminderUnsupported: 'इस ब्राउज़र में नोटिफिकेशन बंद हैं।',
+    feedbackEyebrow: 'सुझाव एवं संपर्क',
+    feedbackTitle: 'सुझाव और संपर्क',
+    feedbackDesc: 'किसी चौपाई/दोहे की त्रुटि बताएँ या नया सुधार सुझाएँ।',
+    categoryLabel: 'श्रेणी',
+    catMistake: 'त्रुटि सुधार',
+    catUpgrade: 'नया सुझाव',
+    scriptureLabel: 'ग्रंथ चुनें (वैकल्पिक)',
+    generalOption: 'सामान्य / पूरा ऐप',
+    messageLabel: 'आपका संदेश',
+    messagePlaceholder: 'त्रुटि या सुझाव यहाँ लिखें...',
+    emailLabel: 'आपका ईमेल (वैकल्पिक)',
+    emailPlaceholder: 'you@example.com',
+    sendFeedback: 'सुझाव भेजें',
+    sending: 'भेजा जा रहा है…',
+    feedbackSent: 'धन्यवाद! आपका सुझाव सहेजा गया और ईमेल ऐप खुल गया है।',
+    feedbackEmpty: 'कृपया भेजने से पहले अपना संदेश लिखें।',
     bookmark: 'बुकमार्क करें',
     savedButton: 'सहेजा गया',
     share: 'साझा करें',
@@ -130,6 +183,7 @@ const copy = {
     savedEmpty: 'तुम्ही बुकमार्क केलेले ग्रंथ येथे दिसतील.',
     home: 'मुख्यपृष्ठ',
     bookmarks: 'जतन केलेले',
+    feedback: 'सूचना',
     settings: 'सेटिंग्ज',
     back: 'मागे',
     preferences: 'प्राधान्ये',
@@ -144,6 +198,29 @@ const copy = {
     language: 'अॅपची भाषा',
     history: 'अलीकडे उघडलेले',
     noHistory: 'अद्याप वाचन इतिहास नाही.',
+    reminderTitle: 'दैनंदिन वाचन स्मरणपत्र',
+    reminderDesc: 'तुमच्या निवडलेल्या वेळी रोज वाचनाची आठवण करून देते.',
+    reminderOn: 'चालू',
+    reminderOff: 'बंद',
+    reminderTime: 'वेळ निवडा',
+    reminderBanner: 'आजच्या पवित्र वाचनाची वेळ झाली आहे.',
+    reminderUnsupported: 'या ब्राउझरमध्ये सूचना बंद आहेत.',
+    feedbackEyebrow: 'त्रुटी व संपर्क',
+    feedbackTitle: 'अभिप्राय आणि संपर्क',
+    feedbackDesc: 'एखाद्या पदातील चूक कळवा किंवा नवीन सुधारणा सुचवा.',
+    categoryLabel: 'प्रकार',
+    catMistake: 'चूक कळवा',
+    catUpgrade: 'सुधारणा सुचवा',
+    scriptureLabel: 'ग्रंथ निवडा (ऐच्छिक)',
+    generalOption: 'सर्वसाधारण / संपूर्ण अ‍ॅप',
+    messageLabel: 'तुमचा संदेश',
+    messagePlaceholder: 'चूक किंवा सूचना येथे लिहा...',
+    emailLabel: 'तुमचा ईमेल (ऐच्छिक)',
+    emailPlaceholder: 'you@example.com',
+    sendFeedback: 'सूचना पाठवा',
+    sending: 'पाठवत आहे…',
+    feedbackSent: 'धन्यवाद! तुमची सूचना जतन झाली आहे आणि ईमेल अ‍ॅप उघडले आहे.',
+    feedbackEmpty: 'कृपया पाठवण्यापूर्वी तुमचा संदेश लिहा.',
     bookmark: 'बुकमार्क करा',
     savedButton: 'जतन केले',
     share: 'शेअर करा',
@@ -182,6 +259,29 @@ const persist = (key, value) => {
   } catch {}
 };
 
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function fireNotification(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg?.showNotification) {
+      await reg.showNotification(title, {
+        body,
+        icon: '/manasamrit-logo.webp',
+        badge: '/manasamrit-logo.webp',
+        tag: 'manasamrit-daily-reminder'
+      });
+      return;
+    }
+  } catch {}
+  try {
+    new Notification(title, { body, icon: '/manasamrit-logo.webp' });
+  } catch {}
+}
+
 export default function App() {
   const [language, setLanguageState] = useState(() => readStore('manasamrit-language', null));
   const [theme, setThemeState] = useState(() => readStore('manasamrit-theme', 'light'));
@@ -207,6 +307,21 @@ export default function App() {
   );
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
+  const [reminderEnabled, setReminderEnabledState] = useState(() => readStore('manasamrit-reminder-on', false));
+  const [reminderTime, setReminderTimeState] = useState(() => readStore('manasamrit-reminder-time', '07:00'));
+  const [reminderBanner, setReminderBanner] = useState(false);
+  const [reminderNotice, setReminderNotice] = useState('');
+
+  const [fbCategory, setFbCategory] = useState('mistake');
+  const [fbScripture, setFbScripture] = useState('general');
+  const [fbMessage, setFbMessage] = useState('');
+  const [fbEmail, setFbEmail] = useState('');
+  const [fbStatus, setFbStatus] = useState('');
+  const [fbSending, setFbSending] = useState(false);
+
+  const lang = language || 'en';
+  const t = copy[lang];
+
   useEffect(() => {
     if (!sessionStorage.getItem('manasamrit-visited')) {
       sessionStorage.setItem('manasamrit-visited', '1');
@@ -229,6 +344,53 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!reminderEnabled) {
+      setReminderBanner(false);
+      return;
+    }
+    const checkReminder = () => {
+      const [hh, mm] = String(reminderTime || '07:00').split(':').map(Number);
+      const now = new Date();
+      const pastTarget =
+        now.getHours() > hh || (now.getHours() === hh && now.getMinutes() >= mm);
+      const today = todayKey();
+      const lastNotified = readStore('manasamrit-last-notified', '');
+      if (pastTarget && lastNotified !== today) {
+        persist('manasamrit-last-notified', today);
+        setReminderBanner(true);
+        fireNotification('manasAmrit', t.reminderBanner);
+      }
+    };
+    checkReminder();
+    const id = setInterval(checkReminder, 30000);
+    return () => clearInterval(id);
+  }, [reminderEnabled, reminderTime, t.reminderBanner]);
+
+  async function toggleReminder(nextOn) {
+    setReminderNotice('');
+    if (!nextOn) {
+      setReminderEnabledState(false);
+      persist('manasamrit-reminder-on', false);
+      return;
+    }
+    if ('Notification' in window) {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        setReminderNotice(t.reminderUnsupported);
+      } else {
+        fireNotification('manasAmrit', t.reminderDesc);
+      }
+    }
+    setReminderEnabledState(true);
+    persist('manasamrit-reminder-on', true);
+  }
+
+  function updateReminderTime(val) {
+    setReminderTimeState(val);
+    persist('manasamrit-reminder-time', val);
+  }
+
   async function handleInstall() {
     if (!installPrompt) return;
     installPrompt.prompt();
@@ -236,8 +398,40 @@ export default function App() {
     if (outcome === 'accepted') setInstallPrompt(null);
   }
 
-  const lang = language || 'en';
-  const t = copy[lang];
+  async function handleSendFeedback(e) {
+    e.preventDefault();
+    const msg = fbMessage.trim();
+    if (!msg) {
+      setFbStatus(t.feedbackEmpty);
+      return;
+    }
+    setFbSending(true);
+    setFbStatus('');
+
+    const catLabel = fbCategory === 'mistake' ? t.catMistake : t.catUpgrade;
+    await submitSuggestion({
+      category: fbCategory,
+      scripture: fbScripture,
+      message: msg,
+      userContact: fbEmail.trim()
+    });
+
+    const subject = encodeURIComponent(`[manasAmrit] ${catLabel} — ${fbScripture}`);
+    const bodyLines = [
+      `Category: ${catLabel}`,
+      `Scripture: ${fbScripture}`,
+      fbEmail.trim() ? `From: ${fbEmail.trim()}` : '',
+      '',
+      msg
+    ].filter(Boolean);
+    const body = encodeURIComponent(bodyLines.join('\n'));
+    window.location.href = `mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`;
+
+    setFbSending(false);
+    setFbMessage('');
+    setFbStatus(t.feedbackSent);
+  }
+
   const setLanguage = v => { setLanguageState(v); persist('manasamrit-language', v); };
   const setTheme = v => { setThemeState(v); persist('manasamrit-theme', v); };
   const setFontSize = v => { setFontSizeState(v); persist('manasamrit-font-size', v); };
@@ -311,6 +505,7 @@ export default function App() {
     setSelected(item);
     setSelectedKand(null);
     setExpandedVerses({});
+    setReminderBanner(false);
     const next = [item.id, ...history.filter(x => x !== item.id)].slice(0, 12);
     setHistory(next);
     persist('manasamrit-history', next);
@@ -395,14 +590,11 @@ export default function App() {
               <h1>{t.heading}</h1>
               <p>{t.welcome}</p>
             </section>
-            {!isInstalled && installPrompt && (
-              <button className="install-banner" onClick={handleInstall}>
-                <Download size={18} />
-                <span>Install manasAmrit App</span>
-              </button>
-            )}
-            {!isInstalled && !installPrompt && isIos && (
-              <p className="taphint">To install on iPhone: tap Share → Add to Home Screen.</p>
+            {reminderBanner && (
+              <div className="reminder-banner" onClick={() => setReminderBanner(false)}>
+                <Bell size={17} />
+                <span>{t.reminderBanner}</span>
+              </div>
             )}
             <div className="search">
               <Search size={18} />
@@ -432,6 +624,22 @@ export default function App() {
               <div><Bookmark size={18} /><strong>{t.saved}</strong></div>
               <p>{savedItems.length ? savedItems.map(titleOf).join(' • ') : t.savedEmpty}</p>
             </section>
+            {!isInstalled && installPrompt && (
+              <div className="install-card">
+                <img src="/manasamrit-logo.webp" alt="" className="install-icon" />
+                <div className="install-copy">
+                  <strong>Install manasAmrit</strong>
+                  <span>Read offline anytime</span>
+                </div>
+                <button className="install-pill" onClick={handleInstall}>
+                  <Download size={15} />
+                  <span>Install</span>
+                </button>
+              </div>
+            )}
+            {!isInstalled && !installPrompt && isIos && (
+              <p className="taphint">To install on iPhone: tap Share → Add to Home Screen.</p>
+            )}
           </>
         )}
 
@@ -457,6 +665,82 @@ export default function App() {
                 <p className="empty">{t.savedNone}</p>
               )}
             </div>
+          </>
+        )}
+
+        {page === 'feedback' && (
+          <>
+            <section className="readerhead">
+              <span className="eyebrow">{t.feedbackEyebrow}</span>
+              <h1>{t.feedbackTitle}</h1>
+              <p>{t.feedbackDesc}</p>
+            </section>
+            <form className="feedback-form" onSubmit={handleSendFeedback}>
+              <label className="fb-label">{t.categoryLabel}</label>
+              <div className="fb-pills">
+                <button
+                  type="button"
+                  className={fbCategory === 'mistake' ? 'chosen' : ''}
+                  onClick={() => setFbCategory('mistake')}
+                >
+                  {t.catMistake}
+                </button>
+                <button
+                  type="button"
+                  className={fbCategory === 'upgrade' ? 'chosen' : ''}
+                  onClick={() => setFbCategory('upgrade')}
+                >
+                  {t.catUpgrade}
+                </button>
+              </div>
+
+              <label className="fb-label" htmlFor="fb-scripture">{t.scriptureLabel}</label>
+              <select
+                id="fb-scripture"
+                className="fb-input"
+                value={fbScripture}
+                onChange={e => setFbScripture(e.target.value)}
+              >
+                <option value="general">{t.generalOption}</option>
+                {library.map(item => (
+                  <option key={item.id} value={item.titles.en}>
+                    {titleOf(item)}
+                  </option>
+                ))}
+                {kandMeta.map(k => (
+                  <option key={k.slug} value={k.titles.en}>
+                    {k.titles[lang]}
+                  </option>
+                ))}
+              </select>
+
+              <label className="fb-label" htmlFor="fb-message">{t.messageLabel}</label>
+              <textarea
+                id="fb-message"
+                className="fb-input fb-textarea"
+                rows={4}
+                value={fbMessage}
+                onChange={e => setFbMessage(e.target.value)}
+                placeholder={t.messagePlaceholder}
+              />
+
+              <label className="fb-label" htmlFor="fb-email">{t.emailLabel}</label>
+              <input
+                id="fb-email"
+                type="email"
+                className="fb-input"
+                value={fbEmail}
+                onChange={e => setFbEmail(e.target.value)}
+                placeholder={t.emailPlaceholder}
+              />
+
+              <button type="submit" className="fb-submit" disabled={fbSending}>
+                <Mail size={18} />
+                <span>{fbSending ? t.sending : t.sendFeedback}</span>
+              </button>
+
+              {fbStatus && <p className="fb-status">{fbStatus}</p>}
+            </form>
           </>
         )}
 
@@ -655,6 +939,30 @@ export default function App() {
               </div>
             </section>
             <section className="settinggroup">
+              <h3><Bell size={17} />{t.reminderTitle}</h3>
+              <p className="taphint">{t.reminderDesc}</p>
+              <div className="choices">
+                <button className={reminderEnabled ? 'chosen' : ''} onClick={() => toggleReminder(true)}>
+                  {t.reminderOn}
+                </button>
+                <button className={!reminderEnabled ? 'chosen' : ''} onClick={() => toggleReminder(false)}>
+                  {t.reminderOff}
+                </button>
+              </div>
+              {reminderEnabled && (
+                <div className="reminder-time-row">
+                  <label htmlFor="rem-time">{t.reminderTime}</label>
+                  <input
+                    id="rem-time"
+                    type="time"
+                    value={reminderTime}
+                    onChange={e => updateReminderTime(e.target.value)}
+                  />
+                </div>
+              )}
+              {reminderNotice && <p className="taphint">{reminderNotice}</p>}
+            </section>
+            <section className="settinggroup">
               <h3><Type size={17} />{t.textSize}<b>{fontSize}px</b></h3>
               <input
                 aria-label={t.textSize}
@@ -713,6 +1021,10 @@ export default function App() {
         <button onClick={() => setPage('saved')} className={page === 'saved' ? 'active' : ''}>
           <Bookmark size={19} />
           <span>{t.bookmarks}</span>
+        </button>
+        <button onClick={() => setPage('feedback')} className={page === 'feedback' ? 'active' : ''}>
+          <MessageSquare size={19} />
+          <span>{t.feedback}</span>
         </button>
         <button onClick={() => setPage('settings')} className={page === 'settings' ? 'active' : ''}>
           <Settings size={19} />
