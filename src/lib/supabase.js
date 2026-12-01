@@ -1,0 +1,78 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+export const isSupabaseConfigured = Boolean(
+  supabaseUrl &&
+    supabaseAnonKey &&
+    !supabaseUrl.includes('YOUR_PROJECT_ID') &&
+    !supabaseAnonKey.includes('YOUR_ANON_PUBLIC_KEY')
+);
+
+export const supabase = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null;
+
+const memoryCache = new Map();
+const PAGE_SIZE = 1000;
+
+/**
+ * Fetches all verses for a scripture/Kand from Supabase with automatic
+ * 1,000-row pagination (needed for large Kands like Bala & Ayodhya Kand)
+ * and caches the structured result in memory.
+ */
+export async function fetchScriptureBySlug(slug) {
+  if (memoryCache.has(slug)) {
+    return memoryCache.get(slug);
+  }
+  if (!supabase) {
+    throw new Error('SUPABASE_NOT_CONFIGURED');
+  }
+
+  const allRows = [];
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('verses')
+      .select('section_title, verse_order, label, text, meaning_hi, meaning_en')
+      .eq('scripture_slug', slug)
+      .order('verse_order', { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+
+    allRows.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  const sections = [];
+  const sectionMap = new Map();
+
+  for (const row of allRows) {
+    const title = (row.section_title || '').trim();
+    if (!sectionMap.has(title)) {
+      const sec = { title, verses: [] };
+      sectionMap.set(title, sec);
+      sections.push(sec);
+    }
+    sectionMap.get(title).verses.push({
+      label: row.label || '',
+      text: row.text || '',
+      meaningHi: row.meaning_hi || '',
+      meaningEn: row.meaning_en || ''
+    });
+  }
+
+  const result = {
+    id: slug,
+    totalVerses: allRows.length,
+    sections
+  };
+
+  memoryCache.set(slug, result);
+  return result;
+}

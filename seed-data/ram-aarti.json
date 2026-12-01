@@ -1,0 +1,70 @@
+{
+  "id": "ram-aarti",
+  "status": "complete",
+  "sections": [
+    {
+      "title": "श्री रामजी की आरती",
+      "verses": [
+        {
+          "label": "",
+          "text": "हे राजाराम तेरी आरती उतारुँ । आरती उतारुँ तन मन वारुँ । हे राजाराम...",
+          "meaningHi": "हे राजा राम! मैं आपकी आरती उतारता हूँ और अपना तन-मन आप पर न्योछावर करता हूँ।",
+          "meaningEn": "O King Rama, I perform your aarti and offer my body and mind in devotion to you."
+        },
+        {
+          "label": "",
+          "text": "कनक सिंहासन राजत जोरी, दशरथ नन्दन जनक किशोरी ।। हे राजाराम...",
+          "meaningHi": "स्वर्ण सिंहासन पर दशरथ नंदन श्री राम और जनक किशोरी माता सीता की दिव्य जोड़ी सुशोभित है।",
+          "meaningEn": "Upon the golden throne shines the divine pair—Dasharatha's son Shri Rama and Janaka's daughter Sita."
+        },
+        {
+          "label": "",
+          "text": "वाम भाग शोभित जग जननी चरण विराजत है सुत अंजनी ।। हे राजाराम...",
+          "meaningHi": "आपके वाम भाग में जगत जननी माता सीता सुशोभित हैं और चरणों में अंजनी पुत्र हनुमान जी विराजमान हैं।",
+          "meaningEn": "On your left shines the Mother of the universe, Sita, and at your feet sits Hanuman, son of Anjani."
+        },
+        {
+          "label": "",
+          "text": "क्षण क्षण प्रति यह रूप निहारुँ प्रभु पद पंकज नेह बिसारुँ ।। सुंदरता पर त्रिभूवन वारूँ।। हे राजाराम...",
+          "meaningHi": "मैं हर क्षण इस दिव्य रूप को निहारता हूँ और आपकी इस अनुपम सुंदरता पर तीनों लोक न्योछावर करता हूँ।",
+          "meaningEn": "Moment by moment I behold this divine form, dedicating all three worlds to your boundless beauty."
+        }
+      ]
+    },
+    {
+      "title": "श्री रामायणजी की आरती",
+      "verses": [
+        {
+          "label": "",
+          "text": "आरती श्रीरामायणजी की, कीरति कलित ललित सिय पी की।",
+          "meaningHi": "श्री रामायण जी की आरती करें, जो माता सीता के प्रियतम श्री राम की सुंदर कीर्ति का गान है।",
+          "meaningEn": "Perform the aarti of Shri Ramayana, which sings the lovely glory of Sita's beloved, Shri Rama."
+        },
+        {
+          "label": "",
+          "text": "गावत ब्रह्मादिक मुनि नारद, बालमीक बिग्यान बिसारद ।\nसुक सनकादि सेष अरू सारद, बरनि पवनसुत कीरति नीकी ।।",
+          "meaningHi": "ब्रह्मा आदि देव, नारद मुनि, ज्ञानी वाल्मीकि, शुकदेव, सनकादि, शेषनाग और सरस्वती जी इसे गाते हैं तथा हनुमान जी इस पावन कीर्ति का वर्णन करते हैं।",
+          "meaningEn": "Brahma, Narada, wise Valmiki, Shuka, Sanaka, Shesha, and Saraswati sing it, and Hanuman extols its pure glory."
+        },
+        {
+          "label": "",
+          "text": "गावत बेद पुरान अष्टदस, छओ शास्त्र सब ग्रंथन को रस ।\nमुनि जन धन संतन को सरबस, सार अंस संमत सबही की ।।",
+          "meaningHi": "चारों वेद, अठारह पुराण और छहों शास्त्र इसका गान करते हैं; यह सब ग्रंथों का रस, मुनियों का धन और संतों का सर्वस्व है।",
+          "meaningEn": "The Vedas, eighteen Puranas, and six Shastras sing it; it is the essence of all scriptures, the wealth of sages, and the all-in-all of saints."
+        },
+        {
+          "label": "",
+          "text": "गावत संतत संभु भवानी, अरू घटसंभव मुनि बिग्यानी ।\nब्यास आदि कबिबर्ज बखानी, कागभुसुंडि गरूड के ही की ।।",
+          "meaningHi": "शिव-पार्वती और ज्ञानी अगस्त्य मुनि इसे निरंतर गाते हैं; व्यास आदि श्रेष्ठ कवियों ने इसे बखाना है और यह काकभुशुंडि व गरुड़ जी के हृदय की कथा है।",
+          "meaningEn": "Shiva, Parvati, and wise Agastya sing it ceaselessly; Vyasa and great poets praise it, and it dwells in the hearts of Kakabhushundi and Garuda."
+        },
+        {
+          "label": "",
+          "text": "कलिमल हरनि विषय रस फीकी, सुभग सिंगार मुक्ति जुबती की ।\nदलन रोग भव मूरि अमी की, तात मात सब बिधि तुलसी की ।।",
+          "meaningHi": "यह कलियुग के पापों को हरने वाली, मुक्ति का सुंदर श्रृंगार, भव रोग को मिटाने वाली अमृत-बूटी और तुलसीदास के लिए माता-पिता के समान सर्वस्व है।",
+          "meaningEn": "It washes away the sins of Kaliyuga, adorns liberation, cures the disease of worldly existence like nectar, and is father, mother, and everything to Tulsidas."
+        }
+      ]
+    }
+  ]
+}
