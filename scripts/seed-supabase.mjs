@@ -8,25 +8,48 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SEED_DIR = path.join(ROOT, 'seed-data');
 
-async function loadEnvFile() {
-  for (const name of ['.env.local', '.env']) {
+async function handleSendFeedback(e) {
+    e.preventDefault();
+    const msg = fbMessage.trim();
+    if (!msg) {
+      setFbStatus(t.feedbackEmpty);
+      return;
+    }
+    setFbSending(true);
+    setFbStatus('');
+
+    const catLabel = fbCategory === 'mistake' ? t.catMistake : t.catUpgrade;
+
+    // 1. Save to Supabase table
+    await submitSuggestion({
+      category: fbCategory,
+      scripture: fbScripture,
+      message: msg,
+      userContact: fbEmail.trim()
+    });
+
+    // 2. Send directly to horizonedge09@gmail.com in background
     try {
-      const raw = await fs.readFile(path.join(ROOT, name), 'utf8');
-      for (const line of raw.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) continue;
-        const idx = trimmed.indexOf('=');
-        if (idx === -1) continue;
-        const key = trimmed.slice(0, idx).trim();
-        let val = trimmed.slice(idx + 1).trim();
-        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-          val = val.slice(1, -1);
-        }
-        if (!process.env[key]) process.env[key] = val;
-      }
+      await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          _subject: `[manasAmrit] ${catLabel} — ${fbScripture}`,
+          Category: catLabel,
+          Scripture: fbScripture,
+          'User Email': fbEmail.trim() || 'Not provided',
+          Message: msg
+        })
+      });
     } catch {}
+
+    setFbSending(false);
+    setFbMessage('');
+    setFbStatus(t.feedbackSent);
   }
-}
 
 const SCRIPTURES = [
   { slug: 'baalkand', title_hi: 'बालकाण्ड', title_en: 'Bala Kand', category: 'kand', sort_order: 1 },
