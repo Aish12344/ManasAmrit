@@ -17,18 +17,9 @@ export const supabase = isSupabaseConfigured
 const memoryCache = new Map();
 const PAGE_SIZE = 1000;
 
-/**
- * Fetches all verses for a scripture/Kand from Supabase with automatic
- * 1,000-row pagination (needed for large Kands like Bala & Ayodhya Kand)
- * and caches the structured result in memory.
- */
 export async function fetchScriptureBySlug(slug) {
-  if (memoryCache.has(slug)) {
-    return memoryCache.get(slug);
-  }
-  if (!supabase) {
-    throw new Error('SUPABASE_NOT_CONFIGURED');
-  }
+  if (memoryCache.has(slug)) return memoryCache.get(slug);
+  if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED');
 
   const allRows = [];
   let from = 0;
@@ -67,12 +58,19 @@ export async function fetchScriptureBySlug(slug) {
     });
   }
 
-  const result = {
-    id: slug,
-    totalVerses: allRows.length,
-    sections
-  };
-
+  const result = { id: slug, totalVerses: allRows.length, sections };
   memoryCache.set(slug, result);
   return result;
+}
+
+export async function trackAppEvent(eventType) {
+  if (!supabase) return;
+  try {
+    const platform = /android/i.test(navigator.userAgent)
+      ? 'android'
+      : /iphone|ipad|ipod/i.test(navigator.userAgent)
+        ? 'ios'
+        : 'desktop';
+    await supabase.from('app_events').insert({ event_type: eventType, platform });
+  } catch {}
 }

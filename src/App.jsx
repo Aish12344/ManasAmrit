@@ -12,10 +12,11 @@ import {
   ArrowLeft,
   Languages,
   BookMarked,
-  Loader2
+  Loader2,
+  Download
 } from 'lucide-react';
 import { library, kandMeta } from './data';
-import { fetchScriptureBySlug, isSupabaseConfigured } from './lib/supabase';
+import { fetchScriptureBySlug, isSupabaseConfigured, trackAppEvent } from './lib/supabase';
 
 const copy = {
   en: {
@@ -200,6 +201,41 @@ export default function App() {
   const [loadError, setLoadError] = useState(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(() =>
+    window.matchMedia('(display-mode: standalone)').matches
+  );
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  useEffect(() => {
+    if (!sessionStorage.getItem('manasamrit-visited')) {
+      sessionStorage.setItem('manasamrit-visited', '1');
+      trackAppEvent('visit');
+    }
+    const onBeforeInstall = e => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+      trackAppEvent('install');
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  async function handleInstall() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') setInstallPrompt(null);
+  }
+
   const lang = language || 'en';
   const t = copy[lang];
   const setLanguage = v => { setLanguageState(v); persist('manasamrit-language', v); };
@@ -359,6 +395,15 @@ export default function App() {
               <h1>{t.heading}</h1>
               <p>{t.welcome}</p>
             </section>
+            {!isInstalled && installPrompt && (
+              <button className="install-banner" onClick={handleInstall}>
+                <Download size={18} />
+                <span>Install manasAmrit App</span>
+              </button>
+            )}
+            {!isInstalled && !installPrompt && isIos && (
+              <p className="taphint">To install on iPhone: tap Share → Add to Home Screen.</p>
+            )}
             <div className="search">
               <Search size={18} />
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} />
