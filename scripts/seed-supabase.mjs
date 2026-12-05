@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+/**
+ * manasAmrit v2.0 — One-Time Supabase Database Seeder
+ *
+ * 1. Uploads all 7 verified devotional texts (with Hindi & English meanings) from seed-data/.
+ * 2. Downloads all 7 Kands of Shri Ramcharitmanas (clean Unicode Devanagari,
+ *    including Kishkindha Kaand & Lanka Kaand) from bhavykhatri/DharmicData on GitHub
+ *    and inserts them into Supabase PostgreSQL.
+ *
+ * Usage (Node.js 18+):
+ *   npm run seed:supabase
+ */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,48 +19,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SEED_DIR = path.join(ROOT, 'seed-data');
 
-async function handleSendFeedback(e) {
-    e.preventDefault();
-    const msg = fbMessage.trim();
-    if (!msg) {
-      setFbStatus(t.feedbackEmpty);
-      return;
-    }
-    setFbSending(true);
-    setFbStatus('');
-
-    const catLabel = fbCategory === 'mistake' ? t.catMistake : t.catUpgrade;
-
-    // 1. Save to Supabase table
-    await submitSuggestion({
-      category: fbCategory,
-      scripture: fbScripture,
-      message: msg,
-      userContact: fbEmail.trim()
-    });
-
-    // 2. Send directly to horizonedge09@gmail.com in background
+// Load .env.local (or .env) without requiring dotenv
+async function loadEnvFile() {
+  for (const name of ['.env.local', '.env']) {
     try {
-      await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          _subject: `[manasAmrit] ${catLabel} — ${fbScripture}`,
-          Category: catLabel,
-          Scripture: fbScripture,
-          'User Email': fbEmail.trim() || 'Not provided',
-          Message: msg
-        })
-      });
-    } catch {}
-
-    setFbSending(false);
-    setFbMessage('');
-    setFbStatus(t.feedbackSent);
+      const raw = await fs.readFile(path.join(ROOT, name), 'utf8');
+      for (const line of raw.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const idx = trimmed.indexOf('=');
+        if (idx === -1) continue;
+        const key = trimmed.slice(0, idx).trim();
+        let val = trimmed.slice(idx + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (!process.env[key]) process.env[key] = val;
+      }
+    } catch {
+      // File not present; continue
+    }
   }
+}
 
 const SCRIPTURES = [
   { slug: 'baalkand', title_hi: 'बालकाण्ड', title_en: 'Bala Kand', category: 'kand', sort_order: 1 },
@@ -78,191 +69,171 @@ const LOCAL_SEED_FILES = [
   { slug: 'pushpanjali', file: 'pushpanjali.json' }
 ];
 
+const DHARMIC_DATA_BASE =
+  'https://raw.githubusercontent.com/bhavykhatri/DharmicData/main/Ramcharitmanas/';
+
 const KAND_SOURCES = [
-  { num: 1, slug: 'baalkand', titleHi: 'बालकाण्ड', waFile: 'balkanda.json' },
-  { num: 2, slug: 'ayodhyakaand', titleHi: 'अयोध्याकाण्ड', waFile: 'ayodhyakanda.json' },
-  { num: 3, slug: 'aranyakaand', titleHi: 'अरण्यकाण्ड', waFile: 'aranyakanda.json' },
-  { num: 4, slug: 'kishkindhakaand', titleHi: 'किष्किन्धाकाण्ड', waFile: 'kishkindhakanda.json' },
-  { num: 5, slug: 'sundarkand', titleHi: 'सुन्दरकाण्ड', waFile: 'sundarkanda.json' },
-  { num: 6, slug: 'lankakaand', titleHi: 'लंकाकाण्ड', waFile: 'lankakanda.json' },
-  { num: 7, slug: 'uttarkaand', titleHi: 'उत्तरकाण्ड', waFile: 'uttarakanda.json' }
+  { slug: 'baalkand', titleHi: 'बालकाण्ड', file: '1_बाल_काण्ड_data.json' },
+  { slug: 'ayodhyakaand', titleHi: 'अयोध्याकाण्ड', file: '2_अयोध्या_काण्ड_data.json' },
+  { slug: 'aranyakaand', titleHi: 'अरण्यकाण्ड', file: '3_अरण्य_काण्ड_data.json' },
+  { slug: 'kishkindhakaand', titleHi: 'किष्किन्धाकाण्ड', file: '4_किष्किंधा_काण्ड_data.json' },
+  { slug: 'sundarkand', titleHi: 'सुन्दरकाण्ड', file: '5_सुंदर_काण्ड_data.json' },
+  { slug: 'lankakaand', titleHi: 'लंकाकाण्ड', file: '6_लंका_काण्ड_data.json' },
+  { slug: 'uttarkaand', titleHi: 'उत्तरकाण्ड', file: '7_उत्तर_काण्ड_data.json' }
 ];
 
-const HI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-const toHindiNum = n => String(n).replace(/[0-9]/g, d => HI_DIGITS[Number(d)]);
-const toAsciiNum = s => String(s).replace(/[०-९]/g, d => String(HI_DIGITS.indexOf(d)));
-
+/**
+ * Keep structural labels ONLY when a new Doha, Sortha, Shloka, or Chhand starts.
+ * Never attach per-line "चौपाई" or bare number labels.
+ */
 function cleanLabel(rawLabel) {
   if (!rawLabel) return '';
   const l = String(rawLabel).trim();
-  if (!l || /^[०-९0-9.\-—]+$/.test(l) || /^(?:चौपाई|chaupai|caupai)/i.test(l)) return '';
+  if (!l) return '';
+  if (/^[०-९0-9.\-—]+$/.test(l)) return '';
+  if (/^(?:चौपाई|chaupai|caupai)/i.test(l)) return '';
+  if (/^(?:दोहा|doha)/i.test(l)) return l.replace(/^doha/i, 'दोहा');
+  if (/^(?:सोरठा|sortha|soratha)/i.test(l)) return l.replace(/^sora?tha/i, 'सोरठा');
+  if (/^(?:श्लोक|shloka?|sloka?)/i.test(l)) return l.replace(/^s?hloka?/i, 'श्लोक');
+  if (/^(?:छंद|छन्द|chhand|chanda?)/i.test(l)) return l.replace(/^chh?anda?/i, 'छंद');
   return l;
 }
 
-// Split multi-shloka or multi-doha text on markers like ।।1।। or ॥1॥
-function splitByNumberMarker(text) {
-  const parts = [];
-  const re = /([\s\S]*?(?:॥|।।)\s*[०-९0-9]+\s*(?:॥|।।))/g;
-  let lastIndex = 0;
-  let m;
-  while ((m = re.exec(text)) !== null) {
-    const chunk = m[1].trim();
-    if (chunk) parts.push(chunk);
-    lastIndex = re.lastIndex;
-  }
-  const rest = text.slice(lastIndex).trim();
-  if (rest) parts.push(rest);
-  return parts.length ? parts : [text.trim()].filter(Boolean);
-}
-
-function parseShlokaBlocks(rawText, slug, sectionTitle) {
-  const cleaned = String(rawText || '').replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
-  if (!cleaned) return [];
-  return splitByNumberMarker(cleaned).map((chunk, idx) => {
-    const numMatch = chunk.match(/(?:॥|।।)\s*([०-९0-9]+)\s*(?:॥|।।)/);
-    const num = numMatch ? parseInt(toAsciiNum(numMatch[1]), 10) : idx + 1;
-    return {
-      scripture_slug: slug,
-      section_title: sectionTitle,
-      label: `श्लोक ${toHindiNum(Number.isNaN(num) ? idx + 1 : num)}`,
-      text: chunk,
-      meaning_hi: '',
-      meaning_en: ''
-    };
-  });
-}
-
-function parseWirelessAlienKand(rawArray, slug, sectionTitle) {
+/**
+ * Normalizes any of the common JSON structures used in DharmicData into
+ * flat rows ready for the Supabase `verses` table.
+ */
+function normalizeDharmicJson(raw, slug, defaultSection) {
   const rows = [];
-  let dohaSeq = 0;
-  let shlokaSeq = 0;
-  let chhandSeq = 0;
+  let order = 1;
 
-  const list = Array.isArray(rawArray) ? rawArray : Object.values(rawArray || {});
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.verses)
+      ? raw.verses
+      : Array.isArray(raw?.data)
+        ? raw.data
+        : Array.isArray(raw?.content)
+          ? raw.content
+          : [];
 
   for (const item of list) {
-    const content = String(item?.content || '').replace(/\r\n/g, '\n').trim();
-    if (!content) continue;
-
-    let mode = 'chaupai';
-    let buffer = [];
-
-    const flush = () => {
-      const lines = buffer.map(l => l.trim()).filter(Boolean);
-      buffer = [];
-      if (!lines.length) return;
-
-      if (mode === 'chaupai') {
-        for (const line of lines) {
-          rows.push({
-            scripture_slug: slug,
-            section_title: sectionTitle,
-            label: '',
-            text: line,
-            meaning_hi: '',
-            meaning_en: ''
-          });
-        }
-      } else if (mode === 'shloka') {
-        for (const chunk of splitByNumberMarker(lines.join('\n'))) {
-          shlokaSeq += 1;
-          rows.push({
-            scripture_slug: slug,
-            section_title: sectionTitle,
-            label: `श्लोक ${toHindiNum(shlokaSeq)}`,
-            text: chunk,
-            meaning_hi: '',
-            meaning_en: ''
-          });
-        }
-      } else if (mode === 'chhand') {
-        chhandSeq += 1;
-        rows.push({
-          scripture_slug: slug,
-          section_title: sectionTitle,
-          label: `छंद ${toHindiNum(chhandSeq)}`,
-          text: lines.join('\n'),
-          meaning_hi: '',
-          meaning_en: ''
-        });
-      } else if (mode === 'doha' || mode === 'sortha') {
-        const meterName = mode === 'sortha' ? 'सोरठा' : 'दोहा';
-        for (const chunk of splitByNumberMarker(lines.join('\n'))) {
-          const numMatch = chunk.match(/(?:॥|।।)\s*([०-९0-9]+)\s*(?:॥|।।)/);
-          const parsed = numMatch ? parseInt(toAsciiNum(numMatch[1]), 10) : NaN;
-          dohaSeq = !Number.isNaN(parsed) && parsed > 0 ? parsed : dohaSeq + 1;
-          rows.push({
-            scripture_slug: slug,
-            section_title: sectionTitle,
-            label: `${meterName} ${toHindiNum(dohaSeq)}`,
-            text: chunk,
-            meaning_hi: '',
-            meaning_en: ''
-          });
-        }
-      }
-    };
-
-    for (const rawLine of content.split('\n')) {
-      const line = rawLine.trim();
-      if (!line) continue;
-
-      if (/^(?:चौपाई|चौपाइ|chaupai)$/iu.test(line)) {
-        flush();
-        mode = 'chaupai';
-      } else if (/^(?:दोहा\/सोरठा|दोहा|doha)$/iu.test(line)) {
-        flush();
-        mode = 'doha';
-      } else if (/^(?:सोरठा|sortha|soratha)$/iu.test(line)) {
-        flush();
-        mode = 'sortha';
-      } else if (/^(?:छंद|छन्द|chhand)$/iu.test(line)) {
-        flush();
-        mode = 'chhand';
-      } else if (/^(?:श्लोक|मंगलाचरण|shloka?)$/iu.test(line)) {
-        flush();
-        mode = 'shloka';
-      } else {
-        buffer.push(line);
-      }
+    if (typeof item === 'string') {
+      const text = item.trim();
+      if (!text) continue;
+      rows.push({
+        scripture_slug: slug,
+        section_title: defaultSection,
+        verse_order: order++,
+        label: '',
+        text,
+        meaning_hi: '',
+        meaning_en: ''
+      });
+      continue;
     }
-    flush();
+
+    if (!item || typeof item !== 'object') continue;
+
+    // Extract verse text from common field names
+    const rawText =
+      item.content ??
+      item.text ??
+      item.verse ??
+      item.shloka ??
+      item.chaupai ??
+      item.doha ??
+      item.devanagari ??
+      '';
+
+    const text = Array.isArray(rawText)
+      ? rawText.map(s => String(s).trim()).filter(Boolean).join('\n')
+      : String(rawText).trim();
+
+    if (!text) continue;
+
+    const rawType = item.type ?? item.label ?? item.chhand ?? item.verse_type ?? '';
+    const num = item.doha_number ?? item.verse_number ?? item.number ?? '';
+    let label = cleanLabel(rawType);
+    if (label && num && !label.includes(String(num))) {
+      label = `${label} ${num}`;
+    }
+
+    const section = String(item.section ?? item.section_title ?? defaultSection).trim();
+    const meaningHi = String(
+      item.meaning_hi ?? item.meaningHi ?? item.bhavarth ?? item.hindi ?? item.meaning ?? ''
+    ).trim();
+    const meaningEn = String(
+      item.meaning_en ?? item.meaningEn ?? item.english ?? item.translation ?? ''
+    ).trim();
+
+    rows.push({
+      scripture_slug: slug,
+      section_title: section,
+      verse_order: order++,
+      label,
+      text,
+      meaning_hi: meaningHi,
+      meaning_en: meaningEn
+    });
   }
 
   return rows;
 }
 
 async function replaceScriptureVerses(supabase, slug, rows) {
-  const numbered = rows.map((r, i) => ({ ...r, verse_order: i + 1 }));
-  const { error: delErr } = await supabase.from('verses').delete().eq('scripture_slug', slug);
+  const { error: delErr } = await supabase
+    .from('verses')
+    .delete()
+    .eq('scripture_slug', slug);
   if (delErr) throw new Error(`Delete failed for ${slug}: ${delErr.message}`);
-  for (let i = 0; i < numbered.length; i += 500) {
-    const { error: insErr } = await supabase.from('verses').insert(numbered.slice(i, i + 500));
-    if (insErr) throw new Error(`Insert failed for ${slug}: ${insErr.message}`);
+
+  const BATCH = 500;
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const chunk = rows.slice(i, i + BATCH);
+    const { error: insErr } = await supabase.from('verses').insert(chunk);
+    if (insErr) throw new Error(`Insert failed for ${slug} (batch ${i}): ${insErr.message}`);
   }
 }
 
 async function main() {
   await loadEnvFile();
+
   const url = process.env.VITE_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) throw new Error('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
 
-  const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
+  if (!url || !serviceKey || url.includes('YOUR_PROJECT_ID') || serviceKey.includes('YOUR_SERVICE_ROLE_KEY')) {
+    console.error('\n[ERR] Missing Supabase credentials in .env.local');
+    console.error('Please copy .env.example to .env.local and fill in:');
+    console.error('  VITE_SUPABASE_URL');
+    console.error('  VITE_SUPABASE_ANON_KEY');
+    console.error('  SUPABASE_SERVICE_ROLE_KEY\n');
+    process.exit(1);
+  }
+
+  const supabase = createClient(url, serviceKey, {
+    auth: { persistSession: false }
+  });
 
   console.log('1/3 Upserting scriptures metadata...');
-  const { error: metaErr } = await supabase.from('scriptures').upsert(SCRIPTURES, { onConflict: 'slug' });
+  const { error: metaErr } = await supabase
+    .from('scriptures')
+    .upsert(SCRIPTURES, { onConflict: 'slug' });
   if (metaErr) throw new Error(`Metadata upsert failed: ${metaErr.message}`);
+  console.log(`  [OK] ${SCRIPTURES.length} scriptures registered.\n`);
 
-  console.log('2/3 Seeding verified devotional texts...');
+  console.log('2/3 Seeding verified devotional texts (with Hindi & English meanings)...');
   for (const { slug, file } of LOCAL_SEED_FILES) {
     const raw = JSON.parse(await fs.readFile(path.join(SEED_DIR, file), 'utf8'));
     const rows = [];
+    let order = 1;
     for (const sec of raw.sections || []) {
+      const secTitle = (sec.title || '').trim();
       for (const v of sec.verses || []) {
         rows.push({
           scripture_slug: slug,
-          section_title: (sec.title || '').trim(),
+          section_title: secTitle,
+          verse_order: order++,
           label: cleanLabel(v.label || ''),
           text: String(v.text || '').trim(),
           meaning_hi: String(v.meaningHi || '').trim(),
@@ -271,58 +242,28 @@ async function main() {
       }
     }
     await replaceScriptureVerses(supabase, slug, rows);
-    console.log(`  [OK] ${slug}: ${rows.length} verses`);
+    console.log(`  [OK] ${slug}: ${rows.length} verses uploaded.`);
   }
 
-  console.log('\n3/3 Fetching all 7 complete Kands (WirelessAlien + Mangalacharan Shlokas)...');
-  const [waDirRes, ddDirRes] = await Promise.all([
-    fetch('https://api.github.com/repos/WirelessAlien/Ramcharitmanas/contents/main/data/verses', {
-      headers: { 'User-Agent': 'manasAmrit-seeder' }
-    }),
-    fetch('https://api.github.com/repos/bhavykhatri/DharmicData/contents/Ramcharitmanas', {
-      headers: { 'User-Agent': 'manasAmrit-seeder' }
-    })
-  ]);
-  if (!waDirRes.ok) throw new Error(`WirelessAlien lookup failed (HTTP ${waDirRes.status})`);
-  const waFiles = await waDirRes.json();
-  const ddFiles = ddDirRes.ok ? await ddDirRes.json() : [];
-
+  console.log('\n3/3 Fetching & seeding all 7 Kands from bhavykhatri/DharmicData...');
   for (const kand of KAND_SOURCES) {
-    const waEntry = waFiles.find(f => f.name.toLowerCase() === kand.waFile);
-    if (!waEntry) {
-      console.warn(`  [WARN] Missing ${kand.waFile}`);
+    const fetchUrl = `${DHARMIC_DATA_BASE}${encodeURIComponent(kand.file)}`;
+    const res = await fetch(fetchUrl);
+    if (!res.ok) {
+      throw new Error(`Failed to download ${kand.file} (HTTP ${res.status})`);
+    }
+    const raw = await res.json();
+    const rows = normalizeDharmicJson(raw, kand.slug, kand.titleHi);
+    if (rows.length === 0) {
+      const sampleKeys = Array.isArray(raw) && raw[0] ? Object.keys(raw[0]).join(', ') : Object.keys(raw || {}).join(', ');
+      console.warn(`  [WARN] ${kand.slug}: 0 rows parsed. Detected JSON keys: [${sampleKeys}]`);
       continue;
     }
-    const waRaw = await fetch(waEntry.download_url).then(r => r.json());
-    let rows = parseWirelessAlienKand(waRaw, kand.slug, kand.titleHi);
-
-    // If opening Sanskrit Mangalacharan Shlokas are absent, prepend them from DharmicData
-    const hasOpeningShloka = rows.slice(0, 3).some(r => r.label.startsWith('श्लोक'));
-    if (!hasOpeningShloka) {
-      const ddEntry = ddFiles.find(f => f.type === 'file' && f.name.startsWith(`${kand.num}_`) && f.name.endsWith('.json'));
-      if (ddEntry) {
-        const ddRaw = await fetch(ddEntry.download_url).then(r => r.json());
-        const ddList = Array.isArray(ddRaw) ? ddRaw : [];
-        const shlokaItems = [];
-        for (const item of ddList) {
-          if (/श्लोक|shlok/i.test(String(item?.type || ''))) {
-            shlokaItems.push(...parseShlokaBlocks(item.content, kand.slug, kand.titleHi));
-          } else {
-            break;
-          }
-        }
-        if (shlokaItems.length) {
-          rows = [...shlokaItems, ...rows];
-        }
-      }
-    }
-
     await replaceScriptureVerses(supabase, kand.slug, rows);
-    const lastLabel = [...rows].reverse().find(r => r.label)?.label || 'done';
-    console.log(`  [OK] ${kand.slug}: ${rows.length} verses (ends at ${lastLabel})`);
+    console.log(`  [OK] ${kand.slug}: ${rows.length} verses uploaded.`);
   }
 
-  console.log('\nAll 7 Kands seeded completely—from opening Shloka to final Doha!');
+  console.log('\nAll done! Your Supabase database is seeded and ready for publishing.');
 }
 
 main().catch(err => {

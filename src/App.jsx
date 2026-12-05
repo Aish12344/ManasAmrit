@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Bookmark,
+  BookmarkCheck,
   Home,
   Search,
   Settings,
@@ -35,6 +36,11 @@ const copy = {
     texts: 'texts',
     saved: 'Saved reading',
     savedEmpty: 'Your bookmarked texts will appear here.',
+    continueReading: 'Continue reading',
+    resume: 'Resume',
+    lastReadTag: 'Last read',
+    markLastRead: 'Mark as last read',
+    jumpLastRead: 'Jump to last read',
     home: 'Home',
     bookmarks: 'Saved',
     feedback: 'Feedback',
@@ -73,7 +79,7 @@ const copy = {
     emailPlaceholder: 'you@example.com',
     sendFeedback: 'Send Feedback',
     sending: 'Sending…',
-    feedbackSent: 'Thank you! Your feedback has been saved and your email app opened.',
+    feedbackSent: 'Thank you! Your feedback has been saved and sent.',
     feedbackEmpty: 'Please write your message before sending.',
     bookmark: 'Bookmark',
     savedButton: 'Saved',
@@ -88,7 +94,7 @@ const copy = {
     loadError: 'Could not load this text. Please check your connection and try again.',
     setupNeeded: 'Connect your Supabase database in .env.local and run npm run seed:supabase to load all scriptures.',
     retry: 'Try again',
-    tapHint: 'Tap any verse to view its meaning.',
+    tapHint: 'Tap any verse for meaning, or tap the bookmark icon to mark your last read.',
     emptySearch: 'No texts found. Try another search.',
     savedTitle: 'Your saved texts',
     savedNone: 'You have not bookmarked any texts yet.',
@@ -108,6 +114,11 @@ const copy = {
     texts: 'ग्रंथ',
     saved: 'सहेजे गए पाठ',
     savedEmpty: 'आपके बुकमार्क किए गए पाठ यहाँ दिखाई देंगे।',
+    continueReading: 'जहाँ छोड़ा था वहाँ से पढ़ें',
+    resume: 'जारी रखें',
+    lastReadTag: 'यहीं तक पढ़ा',
+    markLastRead: 'अंतिम पठित चिह्नित करें',
+    jumpLastRead: 'अंतिम पठित पर जाएँ',
     home: 'होम',
     bookmarks: 'सहेजे गए',
     feedback: 'सुझाव',
@@ -146,7 +157,7 @@ const copy = {
     emailPlaceholder: 'you@example.com',
     sendFeedback: 'सुझाव भेजें',
     sending: 'भेजा जा रहा है…',
-    feedbackSent: 'धन्यवाद! आपका सुझाव सहेजा गया और ईमेल ऐप खुल गया है।',
+    feedbackSent: 'धन्यवाद! आपका सुझाव सहेजा और भेज दिया गया है।',
     feedbackEmpty: 'कृपया भेजने से पहले अपना संदेश लिखें।',
     bookmark: 'बुकमार्क करें',
     savedButton: 'सहेजा गया',
@@ -161,7 +172,7 @@ const copy = {
     loadError: 'पाठ लोड नहीं हो सका। कृपया इंटरनेट जाँचें और पुनः प्रयास करें।',
     setupNeeded: 'सभी ग्रंथ लोड करने के लिए .env.local में Supabase कुंजी जोड़ें और npm run seed:supabase चलाएँ।',
     retry: 'पुनः प्रयास करें',
-    tapHint: 'अर्थ देखने के लिए किसी भी श्लोक या पद पर टैप करें।',
+    tapHint: 'अर्थ के लिए पद पर टैप करें, या पठन स्थान सहेजने के लिए बुकमार्क चिह्न दबाएँ।',
     emptySearch: 'कोई पाठ नहीं मिला। दूसरा शब्द खोजें।',
     savedTitle: 'आपके सहेजे गए पाठ',
     savedNone: 'आपने अभी तक कोई पाठ बुकमार्क नहीं किया है।',
@@ -181,6 +192,11 @@ const copy = {
     texts: 'ग्रंथ',
     saved: 'जतन केलेले वाचन',
     savedEmpty: 'तुम्ही बुकमार्क केलेले ग्रंथ येथे दिसतील.',
+    continueReading: 'पुढील वाचन सुरू करा',
+    resume: 'सुरू करा',
+    lastReadTag: 'येथपर्यंत वाचले',
+    markLastRead: 'शेवटचे वाचलेले चिन्हांकित करा',
+    jumpLastRead: 'शेवटच्या वाचनावर जा',
     home: 'मुख्यपृष्ठ',
     bookmarks: 'जतन केलेले',
     feedback: 'सूचना',
@@ -219,7 +235,7 @@ const copy = {
     emailPlaceholder: 'you@example.com',
     sendFeedback: 'सूचना पाठवा',
     sending: 'पाठवत आहे…',
-    feedbackSent: 'धन्यवाद! तुमची सूचना जतन झाली आहे आणि ईमेल अ‍ॅप उघडले आहे.',
+    feedbackSent: 'धन्यवाद! तुमची सूचना जतन झाली आणि पाठवली गेली आहे.',
     feedbackEmpty: 'कृपया पाठवण्यापूर्वी तुमचा संदेश लिहा.',
     bookmark: 'बुकमार्क करा',
     savedButton: 'जतन केले',
@@ -234,7 +250,7 @@ const copy = {
     loadError: 'पाठ लोड करता आला नाही. कृपया कनेक्शन तपासून पुन्हा प्रयत्न करा.',
     setupNeeded: 'सर्व ग्रंथ लोड करण्यासाठी .env.local मध्ये Supabase की जोडा आणि npm run seed:supabase चालवा.',
     retry: 'पुन्हा प्रयत्न करा',
-    tapHint: 'अर्थ पाहण्यासाठी कोणत्याही श्लोक किंवा पदावर टॅप करा.',
+    tapHint: 'अर्थासाठी पदावर टॅप करा, किंवा वाचन खूण जतन करण्यासाठी बुकमार्क चिन्ह दाबा.',
     emptySearch: 'ग्रंथ सापडला नाही. दुसरा शब्द शोधा.',
     savedTitle: 'तुमचे जतन केलेले ग्रंथ',
     savedNone: 'तुम्ही अद्याप कोणताही ग्रंथ बुकमार्क केलेला नाही.',
@@ -295,6 +311,11 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [selectedKand, setSelectedKand] = useState(null);
   const [query, setQuery] = useState('');
+
+  // Last-read highlight & resume state
+  const [lastReadMap, setLastReadMap] = useState(() => readStore('manasamrit-last-read-map', {}));
+  const [lastReadGlobal, setLastReadGlobal] = useState(() => readStore('manasamrit-last-read', null));
+  const [pendingScrollTarget, setPendingScrollTarget] = useState(null);
 
   const [activeScripture, setActiveScripture] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -416,16 +437,22 @@ export default function App() {
       userContact: fbEmail.trim()
     });
 
-    const subject = encodeURIComponent(`[manasAmrit] ${catLabel} — ${fbScripture}`);
-    const bodyLines = [
-      `Category: ${catLabel}`,
-      `Scripture: ${fbScripture}`,
-      fbEmail.trim() ? `From: ${fbEmail.trim()}` : '',
-      '',
-      msg
-    ].filter(Boolean);
-    const body = encodeURIComponent(bodyLines.join('\n'));
-    window.location.href = `mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`;
+    try {
+      await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          _subject: `[manasAmrit] ${catLabel} — ${fbScripture}`,
+          Category: catLabel,
+          Scripture: fbScripture,
+          'User Email': fbEmail.trim() || 'Not provided',
+          Message: msg
+        })
+      });
+    } catch {}
 
     setFbSending(false);
     setFbMessage('');
@@ -487,6 +514,20 @@ export default function App() {
     };
   }, [activeSlug, reloadNonce]);
 
+  // Smoothly scroll to the marked last-read verse once loaded
+  useEffect(() => {
+    if (!pendingScrollTarget || !activeScripture || loading) return;
+    const elId = `verse-${pendingScrollTarget.sIdx}-${pendingScrollTarget.vIdx}`;
+    const timer = setTimeout(() => {
+      const el = document.getElementById(elId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setPendingScrollTarget(null);
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [pendingScrollTarget, activeScripture, loading]);
+
   const titleOf = item => item.titles[lang];
   const filtered = useMemo(
     () =>
@@ -506,6 +547,7 @@ export default function App() {
     setSelectedKand(null);
     setExpandedVerses({});
     setReminderBanner(false);
+    setPendingScrollTarget(null);
     const next = [item.id, ...history.filter(x => x !== item.id)].slice(0, 12);
     setHistory(next);
     persist('manasamrit-history', next);
@@ -516,7 +558,65 @@ export default function App() {
   function openKand(kand) {
     setSelectedKand(kand);
     setExpandedVerses({});
+    setPendingScrollTarget(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function markLastRead(sIdx, vIdx, verse) {
+    if (!activeSlug || !selected) return;
+    const isSame =
+      lastReadMap[activeSlug]?.sIdx === sIdx && lastReadMap[activeSlug]?.vIdx === vIdx;
+
+    if (isSame) {
+      const nextMap = { ...lastReadMap };
+      delete nextMap[activeSlug];
+      setLastReadMap(nextMap);
+      persist('manasamrit-last-read-map', nextMap);
+      if (lastReadGlobal?.slug === activeSlug) {
+        setLastReadGlobal(null);
+        persist('manasamrit-last-read', null);
+      }
+      return;
+    }
+
+    const preview = String(verse.text || '').split('\n')[0].slice(0, 64);
+    const entry = {
+      scriptureId: selected.id,
+      kandSlug: selectedKand?.slug || null,
+      slug: activeSlug,
+      sIdx,
+      vIdx,
+      label: verse.label || '',
+      preview,
+      updatedAt: Date.now()
+    };
+
+    const nextMap = { ...lastReadMap, [activeSlug]: entry };
+    setLastReadMap(nextMap);
+    persist('manasamrit-last-read-map', nextMap);
+    setLastReadGlobal(entry);
+    persist('manasamrit-last-read', entry);
+  }
+
+  function resumeLastRead() {
+    if (!lastReadGlobal) return;
+    const item = library.find(x => x.id === lastReadGlobal.scriptureId);
+    if (!item) return;
+    const kand = lastReadGlobal.kandSlug
+      ? kandMeta.find(k => k.slug === lastReadGlobal.kandSlug) || null
+      : null;
+    setSelected(item);
+    setSelectedKand(kand);
+    setExpandedVerses({});
+    setPendingScrollTarget({ sIdx: lastReadGlobal.sIdx, vIdx: lastReadGlobal.vIdx });
+    setPage('reader');
+  }
+
+  function jumpToMarkedInCurrent() {
+    const saved = activeSlug ? lastReadMap[activeSlug] : null;
+    if (!saved) return;
+    const el = document.getElementById(`verse-${saved.sIdx}-${saved.vIdx}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function toggleVerse(key) {
@@ -545,6 +645,18 @@ export default function App() {
   const hasMeanings = Boolean(
     activeScripture?.sections?.some(sec => sec.verses.some(v => v.meaningHi || v.meaningEn))
   );
+
+  const lastReadTitle = useMemo(() => {
+    if (!lastReadGlobal) return '';
+    if (lastReadGlobal.kandSlug) {
+      const k = kandMeta.find(x => x.slug === lastReadGlobal.kandSlug);
+      if (k) return k.titles[lang];
+    }
+    const item = library.find(x => x.id === lastReadGlobal.scriptureId);
+    return item ? item.titles[lang] : '';
+  }, [lastReadGlobal, lang]);
+
+  const currentSavedMark = activeSlug ? lastReadMap[activeSlug] : null;
 
   if (!language) {
     return (
@@ -594,6 +706,25 @@ export default function App() {
               <div className="reminder-banner" onClick={() => setReminderBanner(false)}>
                 <Bell size={17} />
                 <span>{t.reminderBanner}</span>
+              </div>
+            )}
+            {lastReadGlobal && lastReadTitle && (
+              <div className="continue-card">
+                <div className="continue-copy">
+                  <span className="continue-eyebrow">
+                    <BookmarkCheck size={14} />
+                    {t.continueReading}
+                  </span>
+                  <strong>
+                    {lastReadTitle}
+                    {lastReadGlobal.label ? ` • ${lastReadGlobal.label}` : ''}
+                  </strong>
+                  <p>{lastReadGlobal.preview}</p>
+                </div>
+                <button className="continue-pill" onClick={resumeLastRead}>
+                  <span>{t.resume}</span>
+                  <ChevronRight size={16} />
+                </button>
               </div>
             )}
             <div className="search">
@@ -808,6 +939,13 @@ export default function App() {
 
             {activeSlug && !loading && !loadError && activeScripture && (
               <>
+                {currentSavedMark && (
+                  <button className="jump-last-btn" onClick={jumpToMarkedInCurrent}>
+                    <BookmarkCheck size={16} />
+                    <span>{t.jumpLastRead}</span>
+                  </button>
+                )}
+
                 {hasMeanings && (
                   <>
                     <div className="meaningbar" role="group" aria-label={t.meaningLabel}>
@@ -821,9 +959,10 @@ export default function App() {
                         </button>
                       ))}
                     </div>
-                    {meaningMode === 'none' && <p className="taphint">{t.tapHint}</p>}
                   </>
                 )}
+
+                <p className="taphint">{t.tapHint}</p>
 
                 {activeScripture.sections.length > 1 && (
                   <nav className="sectionjump" aria-label="Sections">
@@ -853,10 +992,13 @@ export default function App() {
                               ? !isTapped
                               : meaningMode === 'none' && isTapped;
                           const isOpen = (showHi && verse.meaningHi) || (showEn && verse.meaningEn);
+                          const isLastRead =
+                            currentSavedMark?.sIdx === sIdx && currentSavedMark?.vIdx === vIdx;
 
                           return (
                             <div
-                              className={`verse-block${hasVerseMeaning ? ' tappable' : ''}${isOpen ? ' open' : ''}`}
+                              id={`verse-${sIdx}-${vIdx}`}
+                              className={`verse-block${hasVerseMeaning ? ' tappable' : ''}${isOpen ? ' open' : ''}${isLastRead ? ' last-read' : ''}`}
                               key={vIdx}
                               onClick={hasVerseMeaning ? () => toggleVerse(key) : undefined}
                               role={hasVerseMeaning ? 'button' : undefined}
@@ -873,16 +1015,35 @@ export default function App() {
                                   : undefined
                               }
                             >
-                              {verse.label && <span className="verse-label">{verse.label}</span>}
+                              <div className="verse-top-badges">
+                                {verse.label && <span className="verse-label">{verse.label}</span>}
+                                {isLastRead && (
+                                  <span className="last-read-badge">{t.lastReadTag}</span>
+                                )}
+                              </div>
                               <div className="verse-row">
                                 <p className="verse-text">{verse.text}</p>
-                                {hasVerseMeaning && (
-                                  <ChevronDown
-                                    size={17}
-                                    className={`verse-chevron${isOpen ? ' rotated' : ''}`}
-                                    aria-hidden="true"
-                                  />
-                                )}
+                                <div className="verse-actions-right">
+                                  <button
+                                    type="button"
+                                    className={`verse-mark-btn${isLastRead ? ' active' : ''}`}
+                                    aria-label={t.markLastRead}
+                                    title={t.markLastRead}
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      markLastRead(sIdx, vIdx, verse);
+                                    }}
+                                  >
+                                    <BookmarkCheck size={16} />
+                                  </button>
+                                  {hasVerseMeaning && (
+                                    <ChevronDown
+                                      size={17}
+                                      className={`verse-chevron${isOpen ? ' rotated' : ''}`}
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </div>
                               </div>
                               {showHi && verse.meaningHi && (
                                 <p className="verse-meaning hi">{verse.meaningHi}</p>
